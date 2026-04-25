@@ -4,7 +4,8 @@ import { NoteSelector } from './components/note-selector/note-selector';
 import { Tuner } from './components/tuner/tuner';
 import { AudioService } from './services/audio.service';
 import { PitchDetectionService } from './services/pitch-detection.service';
-import { type HarmonicaKey, type HarmonicaNote } from './models/harmonica.model';
+import { VoiceCoachingService } from './services/voice-coaching.service';
+import { type HarmonicaKey, type HarmonicaNote, type NoteType } from './models/harmonica.model';
 
 type CycleMode = 'forward' | 'pingPongRepeatEnds' | 'pingPongNoRepeatEnds';
 
@@ -17,7 +18,11 @@ type CycleMode = 'forward' | 'pingPongRepeatEnds' | 'pingPongNoRepeatEnds';
 export class App {
   private readonly audio = inject(AudioService);
   private readonly pitchDetection = inject(PitchDetectionService);
+  readonly coaching = inject(VoiceCoachingService);
   private cycleIntervalId: number | null = null;
+
+  /** Last pitch-feedback status spoken, reset on each new note. */
+  private lastSpokenPitchStatus: string | null = null;
 
   readonly selectedKey = signal<HarmonicaKey>('C');
   readonly selectedNotes = signal<HarmonicaNote[]>([]);
@@ -83,6 +88,35 @@ export class App {
       this.stop();
     });
 
+    // Announce the current note whenever it changes while cycling.
+    effect(() => {
+      const note = this.currentCycleNote();
+      if (!this.isCycling() || !note) return;
+      this.lastSpokenPitchStatus = null;
+      this.coaching.speak(this.noteVoiceLabel(note), true);
+    });
+
+    // Give pitch feedback while cycling.
+    effect(() => {
+      const pitch = this.detectedPitch();
+      const note = this.currentCycleNote();
+      if (!this.isCycling() || !note || pitch === null) {
+        this.lastSpokenPitchStatus = null;
+        return;
+      }
+
+      const cents = 1200 * Math.log2(pitch / note.frequency);
+      const abs = Math.abs(cents);
+      const status = abs <= 10 ? 'in-tune' : cents < 0 ? 'flat' : 'sharp';
+
+      if (status === this.lastSpokenPitchStatus) return;
+      this.lastSpokenPitchStatus = status;
+
+      if (status === 'flat') this.coaching.speak('too low');
+      else if (status === 'sharp') this.coaching.speak('too high');
+      else this.coaching.speak('good');
+    });
+
     // Keep cycle index in range if selected notes change.
     effect(() => {
       const sequence = this.cycleSequence();
@@ -122,6 +156,7 @@ export class App {
     this.isCycling.set(false);
     this.audio.stopNote();
     this.pitchDetection.stopListening();
+    this.coaching.cancel();
   }
 
   setNoteDuration(value: number): void {
@@ -141,6 +176,23 @@ export class App {
     if (this.isCycling()) {
       void this.playCurrentCycleNote();
       this.setupCycleInterval();
+    }
+  }
+
+  private noteVoiceLabel(note: HarmonicaNote): string {
+    const typeLabel = this.noteTypeVoiceLabel(note.noteType);
+    return `Hole ${note.hole}, ${typeLabel}`;
+  }
+
+  private noteTypeVoiceLabel(type: NoteType): string {
+    switch (type) {
+      case 'blow':     return 'blow';
+      case 'draw':     return 'draw';
+      case 'bend-1':   return 'bend one';
+      case 'bend-2':   return 'bend two';
+      case 'bend-3':   return 'bend three';
+      case 'overblow': return 'overblow';
+      case 'overdraw': return 'overdraw';
     }
   }
 

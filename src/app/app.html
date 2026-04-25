@@ -55,6 +55,16 @@
             Stop
           </button>
         }
+
+        <button
+          class="btn btn-voice"
+          [class.btn-voice--off]="!coaching.isEnabled()"
+          (click)="coaching.toggle()"
+          [title]="coaching.isEnabled() ? 'Voice coaching on — click to mute' : 'Voice coaching off — click to enable'"
+        >
+          <span class="btn-icon">{{ coaching.isEnabled() ? '🔊' : '🔇' }}</span>
+          Voice
+        </button>
       </div>
 
       @if (isListening() && currentCycleNote(); as note) {
