@@ -6,6 +6,8 @@ import { AudioService } from './services/audio.service';
 import { PitchDetectionService } from './services/pitch-detection.service';
 import { type HarmonicaKey, type HarmonicaNote } from './models/harmonica.model';
 
+type CycleMode = 'forward' | 'pingPongRepeatEnds' | 'pingPongNoRepeatEnds';
+
 @Component({
   selector: 'app-root',
   imports: [KeySelector, NoteSelector, Tuner],
@@ -20,8 +22,9 @@ export class App {
   readonly selectedKey = signal<HarmonicaKey>('C');
   readonly selectedNotes = signal<HarmonicaNote[]>([]);
   readonly noteDurationMs = signal(1000);
+  readonly cycleMode = signal<CycleMode>('forward');
   readonly isCycling = signal(false);
-  readonly currentPlaybackIndex = signal(0);
+  readonly currentPlaybackStep = signal(0);
 
   readonly isPlaying = this.audio.isPlaying;
   readonly isListening = this.pitchDetection.isListening;
@@ -30,10 +33,39 @@ export class App {
 
   readonly canStart = computed(() => this.selectedNotes().length > 0);
 
+  readonly cycleSequence = computed(() => {
+    const notes = this.selectedNotes();
+    const length = notes.length;
+
+    if (length === 0) return [] as number[];
+    if (length === 1) return [0];
+
+    const ascending = Array.from({ length }, (_, index) => index);
+
+    switch (this.cycleMode()) {
+      case 'forward':
+        return ascending;
+      case 'pingPongRepeatEnds': {
+        const descending = Array.from({ length }, (_, index) => length - 1 - index);
+        return [...ascending, ...descending];
+      }
+      case 'pingPongNoRepeatEnds': {
+        const descendingWithoutEnds = Array.from(
+          { length: Math.max(0, length - 2) },
+          (_, index) => length - 2 - index,
+        );
+        return [...ascending, ...descendingWithoutEnds];
+      }
+    }
+  });
+
   readonly currentCycleNote = computed(() => {
     const notes = this.selectedNotes();
     if (notes.length === 0) return null;
-    const index = this.currentPlaybackIndex() % notes.length;
+    const sequence = this.cycleSequence();
+    if (sequence.length === 0) return null;
+    const step = this.currentPlaybackStep() % sequence.length;
+    const index = sequence[step] ?? 0;
     return notes[index];
   });
 
@@ -53,13 +85,13 @@ export class App {
 
     // Keep cycle index in range if selected notes change.
     effect(() => {
-      const notes = this.selectedNotes();
-      if (notes.length === 0) {
-        this.currentPlaybackIndex.set(0);
+      const sequence = this.cycleSequence();
+      if (sequence.length === 0) {
+        this.currentPlaybackStep.set(0);
         return;
       }
-      if (this.currentPlaybackIndex() >= notes.length) {
-        this.currentPlaybackIndex.set(0);
+      if (this.currentPlaybackStep() >= sequence.length) {
+        this.currentPlaybackStep.set(0);
       }
     });
   }
@@ -76,7 +108,7 @@ export class App {
     try {
       await this.pitchDetection.startListening();
       this.isCycling.set(true);
-      this.currentPlaybackIndex.set(0);
+      this.currentPlaybackStep.set(0);
       await this.playCurrentCycleNote();
       this.setupCycleInterval();
     } catch (error) {
@@ -102,6 +134,16 @@ export class App {
     }
   }
 
+  setCycleMode(mode: CycleMode): void {
+    this.cycleMode.set(mode);
+    this.currentPlaybackStep.set(0);
+
+    if (this.isCycling()) {
+      void this.playCurrentCycleNote();
+      this.setupCycleInterval();
+    }
+  }
+
   private async playCurrentCycleNote(): Promise<void> {
     const note = this.currentCycleNote();
     if (!note) return;
@@ -112,14 +154,14 @@ export class App {
     this.clearCycleInterval();
 
     this.cycleIntervalId = window.setInterval(() => {
-      const notes = this.selectedNotes();
-      if (notes.length === 0) {
+      const sequence = this.cycleSequence();
+      if (sequence.length === 0) {
         this.stop();
         return;
       }
 
-      const nextIndex = (this.currentPlaybackIndex() + 1) % notes.length;
-      this.currentPlaybackIndex.set(nextIndex);
+      const nextStep = (this.currentPlaybackStep() + 1) % sequence.length;
+      this.currentPlaybackStep.set(nextStep);
       void this.playCurrentCycleNote();
     }, this.noteDurationMs());
   }

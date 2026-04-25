@@ -30,6 +30,19 @@
         (input)="setNoteDuration(+$any($event.target).value)"
       />
 
+      <label class="mode-control" for="cycleMode">
+        <span>Cycle Mode</span>
+        <select
+          id="cycleMode"
+          [value]="cycleMode()"
+          (change)="setCycleMode($any($event.target).value)"
+        >
+          <option value="forward">1) First to last, then restart</option>
+          <option value="pingPongRepeatEnds">2) First to last, then back including first/last repeats</option>
+          <option value="pingPongNoRepeatEnds">3) First to last, then back without repeating first/last</option>
+        </select>
+      </label>
+
       <div class="controls">
         @if (!isCycling()) {
           <button class="btn btn-start" (click)="start()" [disabled]="!canStart()">
