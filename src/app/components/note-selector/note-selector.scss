@@ -1,0 +1,119 @@
+.note-selector {
+  text-align: center;
+}
+
+.label {
+  display: block;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-text-muted);
+  margin-bottom: 0.5rem;
+}
+
+.harmonica {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  padding: 0.5rem 0;
+  justify-content: center;
+
+  @media (max-width: 700px) {
+    justify-content: flex-start;
+  }
+}
+
+.hole-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 3.5rem;
+}
+
+.hole-number {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  margin-bottom: 0.3rem;
+  width: 1.6rem;
+  height: 1.6rem;
+  line-height: 1.6rem;
+  text-align: center;
+  border-radius: 50%;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.note-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.3rem 0.3rem;
+  min-width: 3.2rem;
+  border: 2px solid var(--color-border);
+  border-radius: 0.4rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  font-size: 0.75rem;
+
+  .note-name {
+    font-weight: 700;
+    font-size: 0.85rem;
+
+    sub {
+      font-size: 0.6rem;
+    }
+  }
+
+  .note-type {
+    font-size: 0.6rem;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+
+  &:hover {
+    border-color: var(--color-accent);
+    background: var(--color-surface-hover);
+  }
+
+  &.selected {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+
+    .note-type {
+      color: var(--color-on-accent);
+      opacity: 0.85;
+    }
+  }
+
+  // Color-coded left border by note type
+  &.blow {
+    border-left: 3px solid var(--color-blow);
+  }
+
+  &.draw {
+    border-left: 3px solid var(--color-draw);
+  }
+
+  &.bend {
+    border-left: 3px solid var(--color-bend);
+  }
+
+  &.advanced {
+    border-left: 3px solid var(--color-advanced);
+    opacity: 0.75;
+
+    &:hover, &.selected {
+      opacity: 1;
+    }
+  }
+}

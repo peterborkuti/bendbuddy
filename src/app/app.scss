@@ -1,0 +1,151 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.app-container {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 1rem 1rem 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.header {
+  text-align: center;
+  padding: 1rem 0 0;
+}
+
+.app-title {
+  font-size: 1.8rem;
+  font-weight: 800;
+  margin: 0;
+  color: var(--color-text);
+}
+
+.app-subtitle {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.section {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+
+.tuner-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  min-height: 14rem;
+  justify-content: center;
+}
+
+.controls {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.selection-count {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.speed-control {
+  width: min(28rem, 100%);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.9rem;
+  color: var(--color-text);
+
+  strong {
+    font-size: 0.95rem;
+    color: var(--color-accent);
+  }
+}
+
+input[type='range'] {
+  width: min(28rem, 100%);
+  accent-color: var(--color-accent);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.6rem;
+  border: none;
+  border-radius: 2rem;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+.btn-icon {
+  font-size: 0.8em;
+}
+
+.btn-start {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+
+  &:hover:not(:disabled) {
+    filter: brightness(1.1);
+  }
+}
+
+.btn-stop {
+  background: var(--color-red);
+  color: #fff;
+
+  &:hover {
+    filter: brightness(1.1);
+  }
+}
+
+.placeholder-tuner {
+  text-align: center;
+  padding: 1.5rem;
+}
+
+.selected-info {
+  font-size: 1.1rem;
+  color: var(--color-text);
+  margin: 0 0 0.5rem;
+
+  .freq {
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+  }
+}
+
+.hint {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.footer {
+  text-align: center;
+  padding: 0.5rem 1rem;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+
+  p {
+    margin: 0;
+  }
+}

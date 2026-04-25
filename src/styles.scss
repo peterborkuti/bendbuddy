@@ -1,1 +1,47 @@
-/* You can add global styles to this file, and also import other style files */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+:root {
+  // Background & surfaces
+  --color-bg: #121218;
+  --color-surface: #1a1a24;
+  --color-surface-hover: #22222e;
+  --color-card: #16161e;
+  --color-border: #2a2a3a;
+
+  // Text
+  --color-text: #e8e8f0;
+  --color-text-muted: #8888a0;
+
+  // Accent
+  --color-accent: #6366f1;
+  --color-on-accent: #ffffff;
+
+  // Semantic
+  --color-green: #4caf50;
+  --color-yellow: #ffc107;
+  --color-red: #ef5350;
+
+  // Note type colors
+  --color-blow: #42a5f5;
+  --color-draw: #ab47bc;
+  --color-bend: #ffa726;
+  --color-advanced: #78909c;
+}
+

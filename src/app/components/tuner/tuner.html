@@ -1,0 +1,63 @@
+<div class="tuner" [class]="statusZone()">
+  <!-- Gauge arc -->
+  <div class="gauge">
+    <svg viewBox="0 0 200 110" class="gauge-svg">
+      <!-- Background arc -->
+      <path
+        d="M 10 100 A 90 90 0 0 1 190 100"
+        fill="none"
+        stroke="var(--color-border)"
+        stroke-width="6"
+        stroke-linecap="round"
+      />
+      <!-- Green zone (center) -->
+      <path
+        d="M 93 12.2 A 90 90 0 0 1 107 12.2"
+        fill="none"
+        stroke="var(--color-green)"
+        stroke-width="6"
+        stroke-linecap="round"
+      />
+      <!-- Yellow zones -->
+      <path
+        d="M 75 17.5 A 90 90 0 0 1 93 12.2"
+        fill="none"
+        stroke="var(--color-yellow)"
+        stroke-width="4"
+        stroke-linecap="round"
+      />
+      <path
+        d="M 107 12.2 A 90 90 0 0 1 125 17.5"
+        fill="none"
+        stroke="var(--color-yellow)"
+        stroke-width="4"
+        stroke-linecap="round"
+      />
+      <!-- Tick marks -->
+      <line x1="100" y1="10" x2="100" y2="18" stroke="var(--color-text-muted)" stroke-width="1.5" />
+      <line x1="10" y1="100" x2="18" y2="100" stroke="var(--color-text-muted)" stroke-width="1" />
+      <line x1="190" y1="100" x2="182" y2="100" stroke="var(--color-text-muted)" stroke-width="1" />
+    </svg>
+
+    <!-- Needle -->
+    <div
+      class="needle-pivot"
+      [style.transform]="'rotate(' + needleRotation() + 'deg)'"
+    >
+      <div class="needle"></div>
+    </div>
+
+    <!-- Center dot -->
+    <div class="center-dot"></div>
+  </div>
+
+  <!-- Info display -->
+  <div class="info">
+    <div class="target-note">{{ targetNoteName() }}</div>
+    <div class="status-label" [class]="status()">{{ statusLabel() }}</div>
+    <div class="details">
+      <span class="detected">{{ detectedDisplay() }}</span>
+      <span class="cents">{{ centsDisplay() }} cents</span>
+    </div>
+  </div>
+</div>

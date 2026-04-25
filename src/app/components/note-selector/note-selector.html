@@ -1,0 +1,24 @@
+<div class="note-selector">
+  <label class="label">Select Notes (Click To Toggle)</label>
+  <div class="harmonica">
+    @for (hole of holes; track hole) {
+      <div class="hole-column">
+        <div class="hole-number">{{ hole }}</div>
+        <div class="notes">
+          @for (note of notesForHole(hole); track note.noteType) {
+            <button
+              class="note-btn"
+              [class]="noteClass(note)"
+              [class.selected]="isSelected(note)"
+              (click)="select(note)"
+              [title]="label(note) + ': ' + note.noteName + note.octave"
+            >
+              <span class="note-name">{{ note.noteName }}<sub>{{ note.octave }}</sub></span>
+              <span class="note-type">{{ label(note) }}</span>
+            </button>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</div>

@@ -1,0 +1,14 @@
+<div class="key-selector">
+  <label class="label">Harmonica Key</label>
+  <div class="keys">
+    @for (key of keys; track key) {
+      <button
+        class="key-btn"
+        [class.active]="key === selectedKey()"
+        (click)="selectedKey.set(key)"
+      >
+        {{ key }}
+      </button>
+    }
+  </div>
+</div>
