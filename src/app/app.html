@@ -65,6 +65,18 @@
           <span class="btn-icon">{{ coaching.isEnabled() ? '🔊' : '🔇' }}</span>
           Voice
         </button>
+
+        @if (voiceCommands.isSupported) {
+          <button
+            class="btn btn-voice-cmd"
+            [class.btn-voice-cmd--off]="!voiceCommands.isActive()"
+            (click)="toggleVoiceCommands()"
+            [title]="voiceCommands.isActive() ? 'Voice commands on — listening for start / stop' : 'Voice commands off — click to enable'"
+          >
+            <span class="btn-icon">{{ voiceCommands.isActive() ? '🎤' : '🚫🎤' }}</span>
+            Commands
+          </button>
+        }
       </div>
 
       @if (isListening() && currentCycleNote(); as note) {

@@ -5,6 +5,7 @@ import { Tuner } from './components/tuner/tuner';
 import { AudioService } from './services/audio.service';
 import { PitchDetectionService } from './services/pitch-detection.service';
 import { VoiceCoachingService } from './services/voice-coaching.service';
+import { VoiceCommandService } from './services/voice-command.service';
 import { type HarmonicaKey, type HarmonicaNote, type NoteType } from './models/harmonica.model';
 
 type CycleMode = 'forward' | 'pingPongRepeatEnds' | 'pingPongNoRepeatEnds';
@@ -19,6 +20,7 @@ export class App {
   private readonly audio = inject(AudioService);
   private readonly pitchDetection = inject(PitchDetectionService);
   readonly coaching = inject(VoiceCoachingService);
+  readonly voiceCommands = inject(VoiceCommandService);
   private cycleIntervalId: number | null = null;
 
   /** Last pitch-feedback status spoken, reset on each new note. */
@@ -132,6 +134,14 @@ export class App {
 
   ngOnDestroy(): void {
     this.stop();
+    this.voiceCommands.disable();
+  }
+
+  toggleVoiceCommands(): void {
+    this.voiceCommands.toggle((cmd) => {
+      if (cmd === 'start') void this.start();
+      else this.stop();
+    });
   }
 
   async start(): Promise<void> {
