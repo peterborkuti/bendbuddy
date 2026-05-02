@@ -62,6 +62,36 @@
         </select>
       </label>
 
+      <label class="learning-toggle" for="learningMode">
+        <span>Learning Mode</span>
+        <input
+          id="learningMode"
+          type="checkbox"
+          [checked]="learningMode()"
+          (change)="setLearningMode(!!$any($event.target).checked)"
+        />
+      </label>
+
+      @if (learningMode()) {
+        <label class="speed-control" for="learningHoldRange">
+          <span>Required In-Tune Hold</span>
+          <strong>{{ learningHoldMs() }} ms</strong>
+        </label>
+        <input
+          id="learningHoldRange"
+          type="range"
+          min="300"
+          max="5000"
+          step="50"
+          [value]="learningHoldMs()"
+          (input)="setLearningHoldMs(+$any($event.target).value)"
+        />
+
+        @if (isCycling()) {
+          <p class="learning-hint">Hold the target note in tune for about {{ learningRemainingMs() }} ms to advance.</p>
+        }
+      }
+
       <div class="controls">
         @if (!isCycling()) {
           <button class="btn btn-start" (click)="start()" [disabled]="!canStart()">

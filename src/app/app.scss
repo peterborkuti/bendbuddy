@@ -91,6 +91,30 @@
   }
 }
 
+.learning-toggle {
+  width: min(28rem, 100%);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.9rem;
+  color: var(--color-text);
+
+  input[type='checkbox'] {
+    width: 1.05rem;
+    height: 1.05rem;
+    accent-color: var(--color-accent);
+    cursor: pointer;
+  }
+}
+
+.learning-hint {
+  width: min(28rem, 100%);
+  margin: -0.35rem 0 0;
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+  text-align: left;
+}
+
 input[type='range'] {
   width: min(28rem, 100%);
   accent-color: var(--color-accent);

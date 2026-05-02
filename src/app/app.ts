@@ -22,6 +22,8 @@ export class App {
   readonly coaching = inject(VoiceCoachingService);
   readonly voiceCommands = inject(VoiceCommandService);
   private cycleIntervalId: number | null = null;
+  private advanceTimeoutId: number | null = null;
+  private isAdvancing = false;
 
   /** Last pitch-feedback status spoken, reset on each new note. */
   private lastSpokenPitchStatus: string | null = null;
@@ -29,10 +31,13 @@ export class App {
   readonly selectedKey = signal<HarmonicaKey>('C');
   readonly selectedNotes = signal<HarmonicaNote[]>([]);
   readonly noteDurationMs = signal(1000);
+  readonly learningMode = signal(false);
+  readonly learningHoldMs = signal(1200);
   readonly cycleMode = signal<CycleMode>('forward');
   readonly isCycling = signal(false);
   readonly currentPlaybackStep = signal(0);
   private readonly shuffleOrder = signal<number[]>([]);
+  private readonly inTuneSinceMs = signal<number | null>(null);
 
   readonly isPlaying = this.audio.isPlaying;
   readonly volume = this.audio.volume;
@@ -86,6 +91,14 @@ export class App {
     return `${note.noteName}${note.octave}`;
   });
 
+  readonly learningRemainingMs = computed(() => {
+    if (!this.learningMode() || !this.isCycling()) return this.learningHoldMs();
+    const since = this.inTuneSinceMs();
+    if (since === null) return this.learningHoldMs();
+    const elapsed = Date.now() - since;
+    return Math.max(0, this.learningHoldMs() - elapsed);
+  });
+
   constructor() {
     // Reset selected notes when key changes.
     effect(() => {
@@ -111,9 +124,7 @@ export class App {
         return;
       }
 
-      const cents = 1200 * Math.log2(pitch / note.frequency);
-      const abs = Math.abs(cents);
-      const status = abs <= 10 ? 'in-tune' : cents < 0 ? 'flat' : 'sharp';
+      const status = this.pitchStatus(note, pitch);
 
       if (status === this.lastSpokenPitchStatus) return;
       this.lastSpokenPitchStatus = status;
@@ -121,6 +132,43 @@ export class App {
       if (status === 'flat') this.coaching.speak('too low');
       else if (status === 'sharp') this.coaching.speak('too high');
       else this.coaching.speak('good');
+    });
+
+    // In learning mode, move to the next note only after sustained in-tune playing.
+    effect(() => {
+      const enabled = this.learningMode();
+      const cycling = this.isCycling();
+      const note = this.currentCycleNote();
+      const pitch = this.detectedPitch();
+      const clarity = this.clarity();
+
+      if (!enabled || !cycling || !note || pitch === null) {
+        this.inTuneSinceMs.set(null);
+        return;
+      }
+
+      const status = this.pitchStatus(note, pitch);
+      const stableEnough = clarity >= this.LEARNING_MIN_CLARITY;
+      const inTune = status === 'in-tune' && stableEnough;
+
+      if (!inTune || this.isAdvancing) {
+        this.inTuneSinceMs.set(null);
+        return;
+      }
+
+      const now = Date.now();
+      const since = this.inTuneSinceMs();
+      if (since === null) {
+        this.inTuneSinceMs.set(now);
+        return;
+      }
+
+      if (now - since < this.learningHoldMs()) {
+        return;
+      }
+
+      this.inTuneSinceMs.set(null);
+      this.advanceToNextNote();
     });
 
     // Keep cycle index in range if selected notes change.
@@ -183,6 +231,9 @@ export class App {
 
   stop(): void {
     this.clearCycleInterval();
+    this.clearAdvanceTimeout();
+    this.isAdvancing = false;
+    this.inTuneSinceMs.set(null);
     this.isCycling.set(false);
     this.audio.stopNote();
     this.pitchDetection.stopListening();
@@ -198,9 +249,28 @@ export class App {
     const clamped = Math.max(200, Math.min(4000, duration));
     this.noteDurationMs.set(clamped);
 
-    if (this.isCycling()) {
+    if (this.isCycling() && !this.learningMode()) {
       this.setupCycleInterval();
     }
+  }
+
+  setLearningMode(enabled: boolean): void {
+    this.learningMode.set(enabled);
+    this.inTuneSinceMs.set(null);
+
+    if (!this.isCycling()) return;
+
+    if (enabled) {
+      this.clearCycleInterval();
+    } else {
+      this.setupCycleInterval();
+    }
+  }
+
+  setLearningHoldMs(value: number): void {
+    const duration = Number.isFinite(value) ? Math.round(value) : 1200;
+    const clamped = Math.max(300, Math.min(5000, duration));
+    this.learningHoldMs.set(clamped);
   }
 
   setCycleMode(mode: CycleMode): void {
@@ -212,7 +282,11 @@ export class App {
 
     if (this.isCycling()) {
       void this.playCurrentCycleNote();
-      this.setupCycleInterval();
+      if (this.learningMode()) {
+        this.clearCycleInterval();
+      } else {
+        this.setupCycleInterval();
+      }
     }
   }
 
@@ -240,6 +314,13 @@ export class App {
   }
 
   private readonly PAUSE_MS = 150;
+  private readonly LEARNING_MIN_CLARITY = 0.9;
+
+  private pitchStatus(note: HarmonicaNote, pitch: number): 'flat' | 'sharp' | 'in-tune' {
+    const cents = 1200 * Math.log2(pitch / note.frequency);
+    const abs = Math.abs(cents);
+    return abs <= 10 ? 'in-tune' : cents < 0 ? 'flat' : 'sharp';
+  }
 
   private refreshShuffleOrder(): void {
     const length = this.selectedNotes().length;
@@ -259,6 +340,8 @@ export class App {
   private setupCycleInterval(): void {
     this.clearCycleInterval();
 
+    if (this.learningMode()) return;
+
     this.cycleIntervalId = window.setInterval(() => {
       const sequence = this.cycleSequence();
       if (sequence.length === 0) {
@@ -266,28 +349,54 @@ export class App {
         return;
       }
 
-      // Silence current note, pause briefly, then start the next one.
-      this.audio.silenceNote();
-      window.setTimeout(() => {
-        if (!this.isCycling()) return;
-        let nextStep = this.currentPlaybackStep() + 1;
-
-        if (nextStep >= sequence.length) {
-          if (this.cycleMode() === 'shuffle') {
-            this.refreshShuffleOrder();
-          }
-          nextStep = 0;
-        }
-
-        this.currentPlaybackStep.set(nextStep);
-        void this.playCurrentCycleNote();
-      }, this.PAUSE_MS);
+      this.advanceToNextNote();
     }, this.noteDurationMs());
+  }
+
+  private advanceToNextNote(): void {
+    if (!this.isCycling() || this.isAdvancing) return;
+
+    const sequence = this.cycleSequence();
+    if (sequence.length === 0) {
+      this.stop();
+      return;
+    }
+
+    this.isAdvancing = true;
+
+    // Silence current note, pause briefly, then start the next one.
+    this.audio.silenceNote();
+    this.advanceTimeoutId = window.setTimeout(() => {
+      this.advanceTimeoutId = null;
+      if (!this.isCycling()) {
+        this.isAdvancing = false;
+        return;
+      }
+
+      let nextStep = this.currentPlaybackStep() + 1;
+      if (nextStep >= sequence.length) {
+        if (this.cycleMode() === 'shuffle') {
+          this.refreshShuffleOrder();
+        }
+        nextStep = 0;
+      }
+
+      this.currentPlaybackStep.set(nextStep);
+      this.inTuneSinceMs.set(null);
+      this.isAdvancing = false;
+      void this.playCurrentCycleNote();
+    }, this.PAUSE_MS);
   }
 
   private clearCycleInterval(): void {
     if (this.cycleIntervalId === null) return;
     clearInterval(this.cycleIntervalId);
     this.cycleIntervalId = null;
+  }
+
+  private clearAdvanceTimeout(): void {
+    if (this.advanceTimeoutId === null) return;
+    clearTimeout(this.advanceTimeoutId);
+    this.advanceTimeoutId = null;
   }
 }
