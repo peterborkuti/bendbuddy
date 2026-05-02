@@ -34,6 +34,7 @@ export class App {
   readonly currentPlaybackStep = signal(0);
 
   readonly isPlaying = this.audio.isPlaying;
+  readonly volume = this.audio.volume;
   readonly isListening = this.pitchDetection.isListening;
   readonly detectedPitch = this.pitchDetection.detectedPitch;
   readonly clarity = this.pitchDetection.clarity;
@@ -169,6 +170,10 @@ export class App {
     this.coaching.cancel();
   }
 
+  setVolume(value: number): void {
+    this.audio.setVolume(value / 100);
+  }
+
   setNoteDuration(value: number): void {
     const duration = Number.isFinite(value) ? Math.round(value) : 1000;
     const clamped = Math.max(200, Math.min(4000, duration));
@@ -212,6 +217,8 @@ export class App {
     await this.audio.playNote(note.frequency);
   }
 
+  private readonly PAUSE_MS = 150;
+
   private setupCycleInterval(): void {
     this.clearCycleInterval();
 
@@ -222,9 +229,14 @@ export class App {
         return;
       }
 
-      const nextStep = (this.currentPlaybackStep() + 1) % sequence.length;
-      this.currentPlaybackStep.set(nextStep);
-      void this.playCurrentCycleNote();
+      // Silence current note, pause briefly, then start the next one.
+      this.audio.silenceNote();
+      window.setTimeout(() => {
+        if (!this.isCycling()) return;
+        const nextStep = (this.currentPlaybackStep() + 1) % sequence.length;
+        this.currentPlaybackStep.set(nextStep);
+        void this.playCurrentCycleNote();
+      }, this.PAUSE_MS);
     }, this.noteDurationMs());
   }
 

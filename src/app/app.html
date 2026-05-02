@@ -16,6 +16,20 @@
     @if (selectedNotes().length > 0) {
       <p class="selection-count">{{ selectedNotes().length }} note(s) selected</p>
 
+      <label class="speed-control" for="volumeRange">
+        <span>Volume</span>
+        <strong>{{ (volume() * 100).toFixed(0) }}%</strong>
+      </label>
+      <input
+        id="volumeRange"
+        type="range"
+        min="0"
+        max="100"
+        step="1"
+        [value]="volume() * 100"
+        (input)="setVolume(+$any($event.target).value)"
+      />
+
       <label class="speed-control" for="speedRange">
         <span>Note Duration</span>
         <strong>{{ noteDurationMs() }} ms</strong>

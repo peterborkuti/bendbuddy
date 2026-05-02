@@ -6,7 +6,8 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "upload": "ng build && docker run --rm -v \"$HOME/.aws\":/root/.aws:ro -v \"$PWD\":/work -w /work amazon/aws-cli --profile learning s3 sync dist/bendbuddy/browser/ s3://harmonica-bendbuddy/ --delete"
   },
   "prettier": {
     "printWidth": 100,
