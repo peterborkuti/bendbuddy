@@ -9,7 +9,11 @@
   </section>
 
   <section class="section">
-    <app-note-selector [harmonicaKey]="selectedKey()" [(selectedNotes)]="selectedNotes" />
+    <app-note-selector
+      [harmonicaKey]="selectedKey()"
+      [(selectedNotes)]="selectedNotes"
+      [activeNote]="isCycling() ? currentCycleNote() : null"
+    />
   </section>
 
   <section class="section tuner-section">
@@ -54,6 +58,7 @@
           <option value="forward">1) First to last, then restart</option>
           <option value="pingPongRepeatEnds">2) First to last, then back including first/last repeats</option>
           <option value="pingPongNoRepeatEnds">3) First to last, then back without repeating first/last</option>
+          <option value="shuffle">4) Random order each pass</option>
         </select>
       </label>
 

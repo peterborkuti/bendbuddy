@@ -8,7 +8,7 @@ import { VoiceCoachingService } from './services/voice-coaching.service';
 import { VoiceCommandService } from './services/voice-command.service';
 import { type HarmonicaKey, type HarmonicaNote, type NoteType } from './models/harmonica.model';
 
-type CycleMode = 'forward' | 'pingPongRepeatEnds' | 'pingPongNoRepeatEnds';
+type CycleMode = 'forward' | 'pingPongRepeatEnds' | 'pingPongNoRepeatEnds' | 'shuffle';
 
 @Component({
   selector: 'app-root',
@@ -32,6 +32,7 @@ export class App {
   readonly cycleMode = signal<CycleMode>('forward');
   readonly isCycling = signal(false);
   readonly currentPlaybackStep = signal(0);
+  private readonly shuffleOrder = signal<number[]>([]);
 
   readonly isPlaying = this.audio.isPlaying;
   readonly volume = this.audio.volume;
@@ -64,6 +65,8 @@ export class App {
         );
         return [...ascending, ...descendingWithoutEnds];
       }
+      case 'shuffle':
+        return this.shuffleOrder().length === length ? this.shuffleOrder() : ascending;
     }
   });
 
@@ -131,6 +134,19 @@ export class App {
         this.currentPlaybackStep.set(0);
       }
     });
+
+    // Rebuild random order when note selection changes in shuffle mode.
+    effect(() => {
+      const length = this.selectedNotes().length;
+      if (this.cycleMode() !== 'shuffle') return;
+      if (length <= 1) {
+        this.shuffleOrder.set(length === 1 ? [0] : []);
+        this.currentPlaybackStep.set(0);
+        return;
+      }
+      this.refreshShuffleOrder();
+      this.currentPlaybackStep.set(0);
+    });
   }
 
   ngOnDestroy(): void {
@@ -152,6 +168,9 @@ export class App {
 
     try {
       await this.pitchDetection.startListening();
+      if (this.cycleMode() === 'shuffle') {
+        this.refreshShuffleOrder();
+      }
       this.isCycling.set(true);
       this.currentPlaybackStep.set(0);
       await this.playCurrentCycleNote();
@@ -186,6 +205,9 @@ export class App {
 
   setCycleMode(mode: CycleMode): void {
     this.cycleMode.set(mode);
+    if (mode === 'shuffle') {
+      this.refreshShuffleOrder();
+    }
     this.currentPlaybackStep.set(0);
 
     if (this.isCycling()) {
@@ -219,6 +241,21 @@ export class App {
 
   private readonly PAUSE_MS = 150;
 
+  private refreshShuffleOrder(): void {
+    const length = this.selectedNotes().length;
+    const indices = Array.from({ length }, (_, index) => index);
+
+    // Fisher-Yates shuffle for an unbiased random order.
+    for (let i = indices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = indices[i];
+      indices[i] = indices[j];
+      indices[j] = tmp;
+    }
+
+    this.shuffleOrder.set(indices);
+  }
+
   private setupCycleInterval(): void {
     this.clearCycleInterval();
 
@@ -233,7 +270,15 @@ export class App {
       this.audio.silenceNote();
       window.setTimeout(() => {
         if (!this.isCycling()) return;
-        const nextStep = (this.currentPlaybackStep() + 1) % sequence.length;
+        let nextStep = this.currentPlaybackStep() + 1;
+
+        if (nextStep >= sequence.length) {
+          if (this.cycleMode() === 'shuffle') {
+            this.refreshShuffleOrder();
+          }
+          nextStep = 0;
+        }
+
         this.currentPlaybackStep.set(nextStep);
         void this.playCurrentCycleNote();
       }, this.PAUSE_MS);

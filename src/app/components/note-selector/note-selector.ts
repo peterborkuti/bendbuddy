@@ -17,6 +17,7 @@ import {
 export class NoteSelector {
   readonly harmonicaKey = input.required<HarmonicaKey>();
   readonly selectedNotes = model<HarmonicaNote[]>([]);
+  readonly activeNote = input<HarmonicaNote | null>(null);
 
   readonly holes: Hole[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
@@ -42,6 +43,12 @@ export class NoteSelector {
     return this.selectedNotes().some(
       selected => selected.hole === note.hole && selected.noteType === note.noteType,
     );
+  }
+
+  isPlaying(note: HarmonicaNote): boolean {
+    const active = this.activeNote();
+    if (!active) return false;
+    return active.hole === note.hole && active.noteType === note.noteType;
   }
 
   select(note: HarmonicaNote): void {

@@ -10,6 +10,7 @@
               class="note-btn"
               [class]="noteClass(note)"
               [class.selected]="isSelected(note)"
+              [class.playing]="isPlaying(note)"
               (click)="select(note)"
               [title]="label(note) + ': ' + note.noteName + note.octave"
             >
