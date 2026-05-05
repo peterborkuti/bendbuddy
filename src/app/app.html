@@ -87,6 +87,34 @@
           (input)="setLearningHoldMs(+$any($event.target).value)"
         />
 
+        <label class="speed-control" for="learningCentsRange">
+          <span>Pitch Tolerance</span>
+          <strong>± {{ learningCentsTolerance() }} cents</strong>
+        </label>
+        <input
+          id="learningCentsRange"
+          type="range"
+          min="5"
+          max="50"
+          step="1"
+          [value]="learningCentsTolerance()"
+          (input)="setLearningCentsTolerance(+$any($event.target).value)"
+        />
+
+        <label class="speed-control" for="learningClarityRange">
+          <span>Signal Stability</span>
+          <strong>{{ (learningMinClarity() * 100).toFixed(0) }}%</strong>
+        </label>
+        <input
+          id="learningClarityRange"
+          type="range"
+          min="70"
+          max="99"
+          step="1"
+          [value]="learningMinClarity() * 100"
+          (input)="setLearningMinClarity(+$any($event.target).value / 100)"
+        />
+
         @if (isCycling()) {
           <p class="learning-hint">Hold the target note in tune for about {{ learningRemainingMs() }} ms to advance.</p>
         }

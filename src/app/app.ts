@@ -33,6 +33,8 @@ export class App {
   readonly noteDurationMs = signal(1000);
   readonly learningMode = signal(false);
   readonly learningHoldMs = signal(1200);
+  readonly learningCentsTolerance = signal(10);
+  readonly learningMinClarity = signal(0.9);
   readonly cycleMode = signal<CycleMode>('forward');
   readonly isCycling = signal(false);
   readonly currentPlaybackStep = signal(0);
@@ -147,8 +149,8 @@ export class App {
         return;
       }
 
-      const status = this.pitchStatus(note, pitch);
-      const stableEnough = clarity >= this.LEARNING_MIN_CLARITY;
+      const status = this.pitchStatus(note, pitch, this.learningCentsTolerance());
+      const stableEnough = clarity >= this.learningMinClarity();
       const inTune = status === 'in-tune' && stableEnough;
 
       if (!inTune || this.isAdvancing) {
@@ -273,6 +275,16 @@ export class App {
     this.learningHoldMs.set(clamped);
   }
 
+  setLearningCentsTolerance(value: number): void {
+    const clamped = Math.max(5, Math.min(50, Math.round(value)));
+    this.learningCentsTolerance.set(clamped);
+  }
+
+  setLearningMinClarity(value: number): void {
+    const clamped = Math.max(0.7, Math.min(0.99, value));
+    this.learningMinClarity.set(Math.round(clamped * 100) / 100);
+  }
+
   setCycleMode(mode: CycleMode): void {
     this.cycleMode.set(mode);
     if (mode === 'shuffle') {
@@ -314,12 +326,11 @@ export class App {
   }
 
   private readonly PAUSE_MS = 150;
-  private readonly LEARNING_MIN_CLARITY = 0.9;
 
-  private pitchStatus(note: HarmonicaNote, pitch: number): 'flat' | 'sharp' | 'in-tune' {
+  private pitchStatus(note: HarmonicaNote, pitch: number, centsTolerance = 10): 'flat' | 'sharp' | 'in-tune' {
     const cents = 1200 * Math.log2(pitch / note.frequency);
     const abs = Math.abs(cents);
-    return abs <= 10 ? 'in-tune' : cents < 0 ? 'flat' : 'sharp';
+    return abs <= centsTolerance ? 'in-tune' : cents < 0 ? 'flat' : 'sharp';
   }
 
   private refreshShuffleOrder(): void {
@@ -332,6 +343,18 @@ export class App {
       const tmp = indices[i];
       indices[i] = indices[j];
       indices[j] = tmp;
+    }
+
+    // Avoid playing the same note at a pass boundary: if the new first note
+    // matches the last note of the previous pass, swap it with any other slot.
+    if (length > 1) {
+      const prevLast = this.shuffleOrder().at(-1) ?? -1;
+      if (indices[0] === prevLast) {
+        const swapPos = 1 + Math.floor(Math.random() * (length - 1));
+        const tmp = indices[0];
+        indices[0] = indices[swapPos];
+        indices[swapPos] = tmp;
+      }
     }
 
     this.shuffleOrder.set(indices);
